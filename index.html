@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Checklist kiểm tra thiết bị</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: Arial, sans-serif; background:#f4f6f8; color:#1f2937; }
+    header { background:#0f766e; color:white; padding:18px 24px; }
+    header h1 { margin:0; font-size:24px; }
+    main { max-width:1250px; margin:20px auto; padding:0 16px 40px; }
+    .card { background:white; border-radius:12px; padding:18px; margin-bottom:18px; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+    .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; }
+    label { font-weight:bold; font-size:13px; display:block; margin-bottom:6px; }
+    input, select, textarea { width:100%; padding:10px; border:1px solid #d1d5db; border-radius:8px; font-size:14px; }
+    textarea { min-height:70px; resize:vertical; }
+    .btn-row { display:flex; flex-wrap:wrap; gap:10px; margin-top:14px; }
+    button, .btnlink { border:none; border-radius:8px; padding:10px 14px; cursor:pointer; font-weight:bold; font-size:14px; text-decoration:none; display:inline-block; }
+    .primary { background:#0f766e; color:white; }
+    .secondary { background:#e5e7eb; color:#111827; }
+    .danger { background:#dc2626; color:white; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; background:white; }
+    th, td { border:1px solid #e5e7eb; padding:8px; font-size:13px; vertical-align:top; }
+    th { background:#ecfdf5; color:#064e3b; position:sticky; top:0; z-index:1; }
+    .table-wrap { overflow-x:auto; }
+    .preview-img { width:80px; max-height:80px; object-fit:cover; border-radius:6px; border:1px solid #ddd; }
+    .status-ok { background:#dcfce7; }
+    .status-ng { background:#fee2e2; }
+    .status-na { background:#f3f4f6; }
+    .small { font-size:12px; color:#6b7280; }
+    @media (max-width: 900px) { .grid { grid-template-columns:repeat(2,1fr); } table { min-width:1150px; } }
+    @media (max-width: 600px) { .grid { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Checklist kiểm tra thiết bị điện / tự động hóa</h1>
+    <div class="small" style="color:#d1fae5">Dữ liệu lưu trên server cloud, nhiều người dùng chung</div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Thông tin chung</h2>
+      <div class="grid">
+        <div><label>Ngày kiểm tra</label><input id="ngay" type="date"></div>
+        <div><label>Nhà máy / Line</label><input id="line" placeholder="VD: Line 1"></div>
+        <div><label>Khu vực</label><input id="khu_vuc" placeholder="VD: Đóng gói"></div>
+        <div><label>Người kiểm tra</label><input id="nguoi_kiem_tra" placeholder="Tên người kiểm tra"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Thêm hạng mục</h2>
+      <form id="form">
+        <div class="grid">
+          <div><label>Thiết bị</label><input id="thiet_bi" name="thiet_bi" required placeholder="PLC, HMI, Sensor..."></div>
+          <div><label>Hạng mục</label><input id="hang_muc" name="hang_muc" required placeholder="Nguồn 24VDC, dây tín hiệu..."></div>
+          <div><label>Tiêu chuẩn</label><input id="tieu_chuan" name="tieu_chuan" placeholder="Không báo lỗi, không lỏng dây..."></div>
+          <div><label>Kết quả</label><select id="ket_qua" name="ket_qua"><option>OK</option><option>NG</option><option>N/A</option></select></div>
+          <div><label>Mức độ</label><select id="muc_do" name="muc_do"><option>Thấp</option><option>Trung bình</option><option>Cao</option><option>Khẩn cấp</option></select></div>
+          <div><label>Người phụ trách</label><input id="phu_trach" name="phu_trach"></div>
+          <div><label>Hạn hoàn thành</label><input id="han_hoan_thanh" name="han_hoan_thanh" type="date"></div>
+          <div><label>Hình ảnh</label><input id="image" name="image" type="file" accept="image/*"></div>
+        </div>
+        <div style="margin-top:12px"><label>Ghi chú / Hành động khắc phục</label><textarea id="ghi_chu" name="ghi_chu"></textarea></div>
+        <div class="btn-row">
+          <button class="primary" type="submit">+ Lưu lên server</button>
+          <button class="secondary" type="button" onclick="resetInput()">Xóa form nhập</button>
+          <a class="btnlink primary" href="/api/export.csv">Xuất CSV</a>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Danh sách checklist</h2>
+      <div class="small" id="status">Đang tải dữ liệu...</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Ngày</th><th>Line</th><th>Khu vực</th><th>Người KT</th><th>Thiết bị</th><th>Hạng mục</th><th>Tiêu chuẩn</th><th>Kết quả</th><th>Mức độ</th><th>Ghi chú</th><th>Phụ trách</th><th>Hạn HT</th><th>Hình ảnh</th><th>Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById('ngay').valueAsDate = new Date();
+
+    function val(id) { return document.getElementById(id).value.trim(); }
+    function esc(s) { return String(s || '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c])); }
+
+    async function loadItems() {
+      const res = await fetch('/api/items');
+      const rows = await res.json();
+      document.getElementById('status').textContent = `Tổng số dòng: ${rows.length}`;
+      const tbody = document.getElementById('body');
+      tbody.innerHTML = '';
+      rows.forEach(r => {
+        const tr = document.createElement('tr');
+        if (r.ket_qua === 'OK') tr.className = 'status-ok';
+        if (r.ket_qua === 'NG') tr.className = 'status-ng';
+        if (r.ket_qua === 'N/A') tr.className = 'status-na';
+        tr.innerHTML = `
+          <td>${r.id}</td><td>${esc(r.ngay)}</td><td>${esc(r.line)}</td><td>${esc(r.khu_vuc)}</td><td>${esc(r.nguoi_kiem_tra)}</td>
+          <td>${esc(r.thiet_bi)}</td><td>${esc(r.hang_muc)}</td><td>${esc(r.tieu_chuan)}</td><td><b>${esc(r.ket_qua)}</b></td><td>${esc(r.muc_do)}</td>
+          <td>${esc(r.ghi_chu)}</td><td>${esc(r.phu_trach)}</td><td>${esc(r.han_hoan_thanh)}</td>
+          <td>${r.image_url ? `<a href="${r.image_url}" target="_blank"><img class="preview-img" src="${r.image_url}"></a><br><span class="small">${esc(r.image_name)}</span>` : ''}</td>
+          <td><button class="danger" onclick="deleteItem(${r.id})">Xóa</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData();
+      ['ngay','line','khu_vuc','nguoi_kiem_tra','thiet_bi','hang_muc','tieu_chuan','ket_qua','muc_do','ghi_chu','phu_trach','han_hoan_thanh'].forEach(id => fd.append(id, val(id)));
+      const image = document.getElementById('image').files[0];
+      if (image) fd.append('image', image);
+      const res = await fetch('/api/items', { method:'POST', body: fd });
+      if (!res.ok) return alert('Lưu thất bại');
+      resetInput();
+      await loadItems();
+    });
+
+    function resetInput() {
+      ['thiet_bi','hang_muc','tieu_chuan','ghi_chu','phu_trach','han_hoan_thanh'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('ket_qua').value = 'OK';
+      document.getElementById('muc_do').value = 'Thấp';
+      document.getElementById('image').value = '';
+    }
+
+    async function deleteItem(id) {
+      if (!confirm('Xóa dòng này?')) return;
+      await fetch('/api/items/' + id, { method:'DELETE' });
+      await loadItems();
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>
